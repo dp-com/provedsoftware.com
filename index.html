@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proved Software</title>
+<meta name="claude:search" content="Website draft for Proved Software, a company that builds software with machine-checked correctness proofs in the Lean 4 theorem prover. A single long page with a hero styled as a theorem, a Lean code example, services, method, an account of what a proof does and does not guarantee, questions and contact. Laid out like a mathematical paper with numbered sections, in light and dark themes.">
+<meta name="description" content="Proved Software builds software whose correctness is proved, not just tested. Specifications, implementations and machine-checked proofs in Lean 4.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a mathematical paper. Narrow left margin carries section
+   numbers, the right column carries the text. One loud moment: the hero,
+   set as a theorem and its proof. Everything else stays quiet. */
+:root {
+  --paper: #F3F5F9;
+  --surface: #FFFFFF;
+  --ink: #101B2D;
+  --muted: #55627A;
+  --rule: #CCD3DF;
+  --accent: #2238C9;
+  --accent-ink: #FFFFFF;
+  --proved: #1B7A4B;
+  --font-display: "STIX Two Text", "STIX Two Math", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --measure: 62ch;
+  --gutter: clamp(16px, 4vw, 48px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0C1322;
+    --surface: #131C30;
+    --ink: #E6EAF2;
+    --muted: #97A3BA;
+    --rule: #28344D;
+    --accent: #93A5FF;
+    --accent-ink: #0C1322;
+    --proved: #62CC98;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0C1322;
+  --surface: #131C30;
+  --ink: #E6EAF2;
+  --muted: #97A3BA;
+  --rule: #28344D;
+  --accent: #93A5FF;
+  --accent-ink: #0C1322;
+  --proved: #62CC98;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+code, pre { font-family: var(--font-mono); }
+p code, li code, dd code {
+  font-size: 0.88em;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.05em 0.35em;
+}
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
+
+/* ---------- header ---------- */
+.site-header {
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  position: sticky; top: 0; z-index: 10;
+}
+.site-header .wrap {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 8px 32px;
+  padding-top: 14px; padding-bottom: 14px;
+}
+.brand {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 600;
+  color: var(--ink); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 10px;
+  letter-spacing: 0.005em;
+}
+.qed {
+  display: inline-block; width: 0.62em; height: 0.62em;
+  background: var(--accent); flex: none;
+}
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
+.site-nav a {
+  color: var(--ink); text-decoration: none; font-size: 15px;
+}
+.site-nav a:hover { color: var(--accent); }
+.btn {
+  display: inline-block;
+  font: 500 15px/1 var(--font-body);
+  padding: 12px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+.btn-solid, .site-nav a.btn-solid { background: var(--accent); color: var(--accent-ink); }
+.btn-solid:hover, .site-nav a.btn-solid:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn-line { color: var(--accent); background: transparent; }
+.btn-line:hover { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- hero ---------- */
+.hero { padding: clamp(40px, 7vw, 88px) 0 clamp(40px, 6vw, 72px); }
+.hero-grid {
+  display: grid; gap: clamp(32px, 5vw, 64px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+}
+.thm-label {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(20px, 2.2vw, 26px);
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-style: italic; font-weight: 400;
+  font-size: clamp(36px, 5.4vw, 66px);
+  line-height: 1.06; letter-spacing: -0.012em;
+  margin-top: 6px;
+}
+.proof-line {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 26px);
+  line-height: 1.35;
+  margin-top: 22px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35em;
+}
+.proof-line em { font-style: italic; }
+.proof-line .qed { align-self: center; margin-left: 0.3em; }
+.lede { max-width: 52ch; margin-top: 26px; color: var(--muted); font-size: 18px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+/* ---------- Lean panel ---------- */
+.lean {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  min-width: 0;
+}
+.lean-head, .lean-foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
+  padding: 10px 16px;
+  font: 400 12.5px/1.4 var(--font-mono);
+  color: var(--muted);
+}
+.lean-head { border-bottom: 1px solid var(--rule); }
+.lean-foot { border-top: 1px solid var(--rule); color: var(--proved); font-weight: 500; }
+.lean pre {
+  margin: 0; padding: 18px 16px;
+  font-size: 13.5px; line-height: 1.65;
+  overflow-x: auto; tab-size: 2;
+}
+.k { color: var(--accent); font-weight: 500; }
+.c { color: var(--muted); font-style: italic; }
+.n { font-weight: 500; }
+.lean-note { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+
+/* ---------- paper sections ---------- */
+.sec { border-top: 1px solid var(--rule); padding: clamp(44px, 6vw, 80px) 0; }
+.sec-grid {
+  display: grid; gap: 12px clamp(24px, 4vw, 56px);
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+.sec-no {
+  font: 500 13px/1.5 var(--font-mono);
+  color: var(--muted);
+  padding-top: 0.75em;
+  font-variant-numeric: tabular-nums;
+}
+.sec h2 {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(28px, 3.4vw, 42px); line-height: 1.12;
+  letter-spacing: -0.008em;
+  max-width: 24ch;
+}
+.sec-body { display: flex; flex-direction: column; gap: 22px; margin-top: 22px; }
+.sec-body > p { max-width: var(--measure); }
+.sec-body > p.big { font-size: 19px; }
+
+blockquote {
+  margin: 0; padding-left: 20px;
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-display); font-style: italic;
+  font-size: clamp(20px, 2.2vw, 25px); line-height: 1.35;
+  max-width: 34ch;
+}
+blockquote footer {
+  font: 400 14px/1.5 var(--font-body); font-style: normal;
+  color: var(--muted); margin-top: 10px;
+}
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15.5px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); }
+thead th { font: 500 12.5px/1.4 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+tbody th { font-weight: 600; white-space: nowrap; }
+td.yes { color: var(--proved); font-weight: 500; }
+
+/* services */
+.services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); }
+.service { border-top: 1px solid var(--ink); padding: 18px 0 30px; display: flex; flex-direction: column; gap: 8px; }
+.service h3 { font: 600 19px/1.3 var(--font-body); }
+.service p { color: var(--muted); font-size: 16px; }
+.service .gets { color: var(--ink); font-size: 14.5px; }
+.service .gets b { font: 500 12px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 6px; }
+
+/* method */
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: flex; flex-direction: column; }
+.steps li {
+  counter-increment: step;
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px;
+  padding: 18px 0; border-top: 1px solid var(--rule);
+}
+.steps li::before {
+  content: counter(step) ".";
+  font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--accent);
+}
+.steps h3 { font: 600 18px/1.3 var(--font-body); }
+.steps p { grid-column: 2; color: var(--muted); max-width: var(--measure); font-size: 16px; }
+
+/* guarantee */
+.ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 56px); }
+.ledger > div { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 22px 24px 26px; }
+.ledger h3 { font: 500 12.5px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.ledger .is-proved h3 { color: var(--proved); }
+.ledger .is-trusted h3 { color: var(--muted); }
+.ledger ul { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px; }
+.ledger li { padding-left: 22px; position: relative; }
+.ledger li::before { position: absolute; left: 0; top: 0; font-family: var(--font-mono); }
+.ledger .is-proved li::before { content: "\22A2"; color: var(--proved); }
+.ledger .is-trusted li::before { content: "\00B7"; color: var(--muted); font-weight: 700; }
+
+/* domains */
+.domains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px clamp(20px, 3vw, 40px); margin: 0; }
+.domains div { display: flex; flex-direction: column; gap: 4px; }
+.domains dt { font-weight: 600; }
+.domains dd { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+/* faq */
+.faq { display: flex; flex-direction: column; max-width: 74ch; }
+.faq details { border-top: 1px solid var(--rule); }
+.faq details:last-child { border-bottom: 1px solid var(--rule); }
+.faq summary {
+  cursor: pointer; list-style: none;
+  padding: 16px 32px 16px 0; position: relative;
+  font-weight: 600; font-size: 17px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 4px; top: 13px; font: 400 22px/1 var(--font-mono); color: var(--accent); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq details p { padding: 0 0 18px; color: var(--muted); max-width: var(--measure); }
+
+/* contact */
+.contact-card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+  padding: clamp(22px, 3vw, 34px);
+  display: flex; flex-direction: column; gap: 16px; max-width: 74ch;
+}
+.contact-card .addr { font-family: var(--font-mono); font-size: clamp(16px, 2.2vw, 21px); overflow-wrap: anywhere; }
+.contact-card ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 16px; }
+
+.site-footer { border-top: 1px solid var(--rule); padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+
+@media (max-width: 860px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .sec-grid { grid-template-columns: minmax(0, 1fr); }
+  .sec-no { padding-top: 0; }
+  .domains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .site-header { position: static; }
+  .services, .ledger, .domains { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 40px minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top">Proved Software <span class="qed" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#why">Why proof</a>
+      <a href="#services">Services</a>
+      <a href="#method">Method</a>
+      <a href="#guarantee">Guarantee</a>
+      <a href="#questions">Questions</a>
+      <a class="btn btn-solid" href="#contact">Discuss a project</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="thm-label">Theorem.</div>
+      <h1>For every input, your software does what its specification says.</h1>
+      <p class="proof-line"><em>Proof.</em> <span>Machine-checked in Lean 4.</span> <span class="qed" role="img" aria-label="End of proof"></span></p>
+      <p class="lede">We build software whose correctness is proved, not sampled. You get the code, a precise statement of what it does, and a mathematical proof that a computer can re-check in minutes.</p>
+      <div class="cta-row">
+        <a class="btn btn-solid" href="#contact">Discuss a project</a>
+        <a class="btn btn-line" href="#method">See how it works</a>
+      </div>
+    </div>
+
+    <div>
+      <div class="lean" role="group" aria-label="Lean 4 example">
+        <div class="lean-head"><span>Ledger.lean</span><span>Lean 4</span></div>
+<pre><code><span class="c">-- The code</span>
+<span class="k">structure</span> <span class="n">Accounts</span> <span class="k">where</span>
+  a : Nat
+  b : Nat
+
+<span class="k">def</span> <span class="n">transfer</span> (s : Accounts) (n : Nat) : Accounts :=
+  <span class="k">if</span> n ≤ s.a <span class="k">then</span>
+    { a := s.a - n, b := s.b + n }
+  <span class="k">else</span> s
+
+<span class="c">-- The specification: money is conserved</span>
+<span class="k">theorem</span> <span class="n">transfer_conserves</span>
+    (s : Accounts) (n : Nat) :
+    (transfer s n).a + (transfer s n).b
+      = s.a + s.b := <span class="k">by</span>
+  <span class="c">-- The proof</span>
+  unfold transfer
+  split &lt;;&gt; simp &lt;;&gt; omega</code></pre>
+        <div class="lean-foot"><span>✓ No goals</span><span>0 errors · 0 sorry</span></div>
+      </div>
+      <p class="lean-note">A small example. The theorem covers every account state and every amount, not a list of test cases.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="why">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§1 Why proof</div>
+    <div>
+      <h2>A test checks the cases you thought of. A proof covers the ones you did not.</h2>
+      <div class="sec-body">
+        <blockquote>
+          Program testing can be used to show the presence of bugs, but never to show their absence.
+          <footer>Edsger W. Dijkstra, 1970</footer>
+        </blockquote>
+        <p class="big">Most software is trusted because it has not failed yet. For a payment engine, a cryptographic routine or a control loop, that is a weak reason. A formal proof replaces it with a strong one: a logical argument, verified step by step by a small trusted program, that the code meets its specification for all inputs.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col"></th><th scope="col">Covers</th><th scope="col">What you receive</th><th scope="col">Rules out a class of bugs</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Testing</th><td>The inputs someone wrote down</td><td>A passing run</td><td>No</td></tr>
+              <tr><th scope="row">Code review</th><td>What a careful reader notices</td><td>An opinion</td><td>No</td></tr>
+              <tr><th scope="row">Formal proof</th><td>Every input the specification allows</td><td>A proof anyone can re-check by machine</td><td class="yes">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Proof also changes what review means. As more code is written by AI tools, reading every line stops being practical. A proof does not need to be read to be trusted. It needs to be checked, and checking is automatic.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="services">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§2 Services</div>
+    <div>
+      <h2>Four ways to work with us</h2>
+      <div class="sec-body">
+        <div class="services">
+          <article class="service">
+            <h3>Verified components</h3>
+            <p>We write the critical part of your system in Lean 4 and prove it correct against a specification you approve. Lean compiles to native code, so the result links into your existing stack as a library.</p>
+            <p class="gets"><b>You get</b>Source, specification, proofs, build instructions.</p>
+          </article>
+          <article class="service">
+            <h3>Specification and design verification</h3>
+            <p>Before you build, we model your algorithm, protocol or business rules in Lean and prove the properties that matter. When a property is false, you get the counterexample instead of a production incident.</p>
+            <p class="gets"><b>You get</b>A formal model, proved properties, a findings report.</p>
+          </article>
+          <article class="service">
+            <h3>Proof audit</h3>
+            <p>You already have a Lean development, or a vendor says theirs is verified. We check what the theorems really state, which axioms they depend on, and whether the specification matches what you were promised.</p>
+            <p class="gets"><b>You get</b>A written audit with every assumption listed.</p>
+          </article>
+          <article class="service">
+            <h3>Training and advisory</h3>
+            <p>Workshops and pairing for engineering teams adopting Lean 4: writing specifications, structuring proofs, and deciding which parts of a system are worth verifying.</p>
+            <p class="gets"><b>You get</b>A team that can maintain proved code itself.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="method">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§3 Method</div>
+    <div>
+      <h2>From requirement to checked proof in four steps</h2>
+      <div class="sec-body">
+        <ol class="steps">
+          <li>
+            <h3>Specify</h3>
+            <p>We turn your requirements into precise statements, written twice: in plain language and in Lean. You review and sign off on the plain-language version. This is the step where most misunderstandings surface, before any code exists.</p>
+          </li>
+          <li>
+            <h3>Implement</h3>
+            <p>We write the code in Lean 4, a functional programming language that is also a theorem prover. Program and proof live in the same files and the same build.</p>
+          </li>
+          <li>
+            <h3>Prove</h3>
+            <p>We prove that the implementation satisfies each statement in the specification. Lean's kernel checks every inference. A proof with a gap does not compile.</p>
+          </li>
+          <li>
+            <h3>Deliver</h3>
+            <p>You receive the full repository. Run <code>lake build</code> on your own machine to re-check every proof, and <code>#print axioms</code> on any theorem to see exactly what it rests on. You do not have to take our word for anything.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="guarantee">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§4 Guarantee</div>
+    <div>
+      <h2>What a proof guarantees, and what it assumes</h2>
+      <div class="sec-body">
+        <p>“Guaranteed correct” has a precise meaning here. We state it in full, because a guarantee you cannot inspect is marketing.</p>
+        <div class="ledger">
+          <div class="is-proved">
+            <h3>Proved</h3>
+            <ul>
+              <li>The code satisfies every theorem in the specification, for all inputs.</li>
+              <li>No theorem relies on an unfinished proof. The delivery contains no <code>sorry</code>.</li>
+              <li>Every axiom a theorem depends on is listed in the delivery report.</li>
+              <li>The proofs re-check from a clean build on your machine.</li>
+            </ul>
+          </div>
+          <div class="is-trusted">
+            <h3>Assumed</h3>
+            <ul>
+              <li>The specification says what you mean. That is why you approve it before we start.</li>
+              <li>Lean's kernel is sound. It is small, public and independently reimplemented.</li>
+              <li>The compiler, operating system and hardware run the code faithfully.</li>
+              <li>Systems outside the verified boundary behave as the model describes.</li>
+            </ul>
+          </div>
+        </div>
+        <p>Every project report states both columns for that project. If something is not proved, the report says so.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="domains">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§5 Where it fits</div>
+    <div>
+      <h2>Proof pays off where one error costs more than the whole project</h2>
+      <div class="sec-body">
+        <p>Few systems need proof everywhere. Most have a small core where a mistake is expensive, public or irreversible. That core is where we work.</p>
+        <dl class="domains">
+          <div><dt>Financial logic</dt><dd>Ledgers, settlement, pricing and interest rules, rounding.</dd></div>
+          <div><dt>Cryptography</dt><dd>Primitives, encodings, protocol state machines.</dd></div>
+          <div><dt>Smart contracts</dt><dd>Invariants of contracts that cannot be patched after deployment.</dd></div>
+          <div><dt>Parsers and codecs</dt><dd>Round-trip correctness for formats that cross a trust boundary.</dd></div>
+          <div><dt>Safety-critical control</dt><dd>Decision logic and interlocks in regulated systems.</dd></div>
+          <div><dt>Core algorithms</dt><dd>Schedulers, allocators, consensus and data structure invariants.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="questions">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§6 Questions</div>
+    <div>
+      <h2>What clients ask first</h2>
+      <div class="sec-body">
+        <div class="faq">
+          <details open>
+            <summary>What is Lean?</summary>
+            <p>Lean 4 is an open-source programming language and theorem prover. You write programs and mathematical statements about them in one language, and Lean checks the proofs. It is used both for research mathematics and for verified software in industry.</p>
+          </details>
+          <details>
+            <summary>Does the whole system have to be written in Lean?</summary>
+            <p>No. The usual shape is a verified core with a conventional shell around it. Lean compiles to C and then to native code, so the core can be called from the languages you already use.</p>
+          </details>
+          <details>
+            <summary>Can you verify code we already have in another language?</summary>
+            <p>It depends on the language and the code. The dependable route is to model or reimplement the critical logic in Lean and prove that. For some languages there are tools that translate existing code into Lean for verification. We assess this case by case and tell you which route is realistic before any work starts.</p>
+          </details>
+          <details>
+            <summary>How much more does proved software cost?</summary>
+            <p>More than the same code without proofs, often several times more for the verified part. That is why the first task in every project is scoping: finding the smallest core where a proof is worth its price.</p>
+          </details>
+          <details>
+            <summary>How do we know the proof is real?</summary>
+            <p>You check it yourself. The delivery builds with one command on a clean machine, and Lean reports any gap or extra assumption. You can also have a third party audit the specification.</p>
+          </details>
+          <details>
+            <summary>What happens when requirements change?</summary>
+            <p>The specification changes first, and Lean points to every proof the change breaks. Nothing drifts silently out of date, which is the usual fate of documentation and tests.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="contact">
+  <div class="wrap sec-grid">
+    <div class="sec-no">§7 Contact</div>
+    <div>
+      <h2>Tell us what must never go wrong</h2>
+      <div class="sec-body">
+        <p>Proved Software is a small, independent practice with one focus: software with machine-checked proofs in Lean 4. The first conversation is free and ends with a straight answer on whether formal proof fits your problem.</p>
+        <div class="contact-card">
+          <div class="addr">contact@provedsoftware.com</div>
+          <ul>
+            <li>What the system does, in a few sentences</li>
+            <li>The property that has to hold, in your own words</li>
+            <li>The language and platform it has to run on</li>
+          </ul>
+          <div><a class="btn btn-solid" href="mailto:contact@provedsoftware.com?subject=Project%20enquiry">Write to us</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Proved Software</span>
+    <span>Specifications, implementations and proofs in Lean 4</span>
+  </div>
+</footer>
+
+</body>
+</html>
